@@ -370,6 +370,14 @@
     [...data.memos].reverse().forEach((memo) => {
       const li = document.createElement("li");
       li.className = "memo-item";
+
+      if (memo.title) {
+        const titleEl = document.createElement("div");
+        titleEl.className = "memo-title";
+        titleEl.textContent = memo.title;
+        li.appendChild(titleEl);
+      }
+
       const textEl = document.createElement("div");
       textEl.textContent = memo.text;
       const meta = document.createElement("div");
@@ -400,16 +408,20 @@
 
   function handleMemoSubmit(e) {
     e.preventDefault();
+    const titleInput = document.getElementById("memoTitleInput");
     const input = document.getElementById("memoInput");
+    const title = titleInput.value.trim();
     const text = input.value.trim();
     if (!text) return;
     if (!data.memos) data.memos = [];
     data.memos.push({
       id: `m_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      title,
       text,
       createdAt: new Date().toISOString(),
     });
     saveData();
+    titleInput.value = "";
     input.value = "";
     renderMemos();
   }
