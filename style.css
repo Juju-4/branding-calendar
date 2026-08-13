@@ -210,16 +210,18 @@ body {
 .sidebar-hint { font-size: 11.5px; color: var(--ink-soft); line-height: 1.5; display: block; margin-bottom: 12px; }
 
 .memo-form { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
-.memo-form textarea {
+.memo-form textarea,
+.memo-form input[type="text"] {
   font-family: inherit;
   font-size: 13px;
   padding: 10px;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
-  resize: vertical;
   background: var(--cream);
 }
-.memo-form textarea:focus { outline: 2px solid var(--sage-light); border-color: var(--sage); }
+.memo-form textarea { resize: vertical; }
+.memo-form textarea:focus,
+.memo-form input[type="text"]:focus { outline: 2px solid var(--sage-light); border-color: var(--sage); }
 
 .memo-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; max-height: 55vh; overflow-y: auto; }
 .memo-item {
@@ -233,6 +235,7 @@ body {
   white-space: pre-wrap;
   word-break: break-word;
 }
+.memo-title { font-weight: 700; font-size: 13.5px; margin: 0 0 4px; }
 .memo-item .memo-meta { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; }
 .memo-date { font-size: 10.5px; color: var(--ink-soft); }
 .memo-del { background: none; border: none; color: var(--ink-soft); cursor: pointer; font-size: 12px; }
