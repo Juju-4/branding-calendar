@@ -18,6 +18,8 @@
   let selectedDateKey = null;
   let editingEntryId = null;
   let pendingImageDataUrl = null;
+  let editingMemoId = null;
+  const expandedMemoIds = new Set();
 
   const today = new Date();
 
@@ -371,34 +373,138 @@
       const li = document.createElement("li");
       li.className = "memo-item";
 
-      if (memo.title) {
-        const titleEl = document.createElement("div");
-        titleEl.className = "memo-title";
-        titleEl.textContent = memo.title;
-        li.appendChild(titleEl);
+      if (editingMemoId === memo.id) {
+        renderMemoEditForm(li, memo);
+      } else {
+        renderMemoView(li, memo);
       }
 
-      const textEl = document.createElement("div");
-      textEl.textContent = memo.text;
-      const meta = document.createElement("div");
-      meta.className = "memo-meta";
-      const dateEl = document.createElement("span");
-      dateEl.className = "memo-date";
-      dateEl.textContent = formatDateTime(memo.createdAt);
-      const delBtn = document.createElement("button");
-      delBtn.className = "memo-del";
-      delBtn.textContent = "삭제";
-      delBtn.addEventListener("click", () => {
-        data.memos = data.memos.filter((m) => m.id !== memo.id);
-        saveData();
-        renderMemos();
-      });
-      meta.appendChild(dateEl);
-      meta.appendChild(delBtn);
-      li.appendChild(textEl);
-      li.appendChild(meta);
       list.appendChild(li);
     });
+  }
+
+  function renderMemoView(li, memo) {
+    if (memo.title) {
+      const titleEl = document.createElement("div");
+      titleEl.className = "memo-title";
+      titleEl.textContent = memo.title;
+      li.appendChild(titleEl);
+    }
+
+    if (memo.text) {
+      const textEl = document.createElement("div");
+      textEl.className = "memo-text";
+      textEl.textContent = memo.text;
+      li.appendChild(textEl);
+    }
+
+    const meta = document.createElement("div");
+    meta.className = "memo-meta";
+
+    const expanded = expandedMemoIds.has(memo.id);
+    const toggleBtn = document.createElement("button");
+    toggleBtn.type = "button";
+    toggleBtn.className = "memo-time-toggle";
+    toggleBtn.textContent = expanded ? "▾ 기록" : "▸ 기록";
+    toggleBtn.addEventListener("click", () => {
+      if (expandedMemoIds.has(memo.id)) expandedMemoIds.delete(memo.id);
+      else expandedMemoIds.add(memo.id);
+      renderMemos();
+    });
+
+    const actions = document.createElement("div");
+    actions.className = "memo-actions";
+
+    const editBtn = document.createElement("button");
+    editBtn.type = "button";
+    editBtn.className = "memo-edit";
+    editBtn.textContent = "수정";
+    editBtn.addEventListener("click", () => {
+      editingMemoId = memo.id;
+      renderMemos();
+    });
+
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "memo-del";
+    delBtn.textContent = "삭제";
+    delBtn.addEventListener("click", () => {
+      data.memos = data.memos.filter((m) => m.id !== memo.id);
+      expandedMemoIds.delete(memo.id);
+      saveData();
+      renderMemos();
+    });
+
+    actions.appendChild(editBtn);
+    actions.appendChild(delBtn);
+    meta.appendChild(toggleBtn);
+    meta.appendChild(actions);
+    li.appendChild(meta);
+
+    if (expanded) {
+      const timeDetail = document.createElement("div");
+      timeDetail.className = "memo-time-detail";
+      let text = `작성 ${formatDateTime(memo.createdAt)}`;
+      if (memo.updatedAt && memo.updatedAt !== memo.createdAt) {
+        text += ` · 수정 ${formatDateTime(memo.updatedAt)}`;
+      }
+      timeDetail.textContent = text;
+      li.appendChild(timeDetail);
+    }
+  }
+
+  function renderMemoEditForm(li, memo) {
+    li.classList.add("memo-item-editing");
+
+    const titleInput = document.createElement("input");
+    titleInput.type = "text";
+    titleInput.className = "memo-edit-title";
+    titleInput.placeholder = "제목 (선택)";
+    titleInput.value = memo.title || "";
+
+    const textInput = document.createElement("textarea");
+    textInput.className = "memo-edit-text";
+    textInput.rows = 3;
+    textInput.placeholder = "세부 내용을 입력하세요...";
+    textInput.value = memo.text || "";
+
+    const actions = document.createElement("div");
+    actions.className = "memo-edit-actions";
+
+    const cancelBtn = document.createElement("button");
+    cancelBtn.type = "button";
+    cancelBtn.className = "btn btn-ghost btn-sm";
+    cancelBtn.textContent = "취소";
+    cancelBtn.addEventListener("click", () => {
+      editingMemoId = null;
+      renderMemos();
+    });
+
+    const saveBtn = document.createElement("button");
+    saveBtn.type = "button";
+    saveBtn.className = "btn btn-primary btn-sm";
+    saveBtn.textContent = "저장";
+    saveBtn.addEventListener("click", () => {
+      const newTitle = titleInput.value.trim();
+      const newText = textInput.value.trim();
+      if (!newTitle && !newText) {
+        showToast("제목이나 내용을 입력해주세요.");
+        return;
+      }
+      memo.title = newTitle;
+      memo.text = newText;
+      memo.updatedAt = new Date().toISOString();
+      editingMemoId = null;
+      saveData();
+      renderMemos();
+    });
+
+    actions.appendChild(cancelBtn);
+    actions.appendChild(saveBtn);
+
+    li.appendChild(titleInput);
+    li.appendChild(textInput);
+    li.appendChild(actions);
   }
 
   function formatDateTime(iso) {
@@ -412,13 +518,18 @@
     const input = document.getElementById("memoInput");
     const title = titleInput.value.trim();
     const text = input.value.trim();
-    if (!text) return;
+    if (!title && !text) {
+      showToast("제목이나 내용을 입력해주세요.");
+      return;
+    }
     if (!data.memos) data.memos = [];
+    const now = new Date().toISOString();
     data.memos.push({
       id: `m_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
       title,
       text,
-      createdAt: new Date().toISOString(),
+      createdAt: now,
+      updatedAt: now,
     });
     saveData();
     titleInput.value = "";
