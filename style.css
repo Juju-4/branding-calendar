@@ -236,11 +236,47 @@ body {
   word-break: break-word;
 }
 .memo-title { font-weight: 700; font-size: 13.5px; margin: 0 0 4px; }
-.memo-item .memo-meta { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; }
-.memo-date { font-size: 10.5px; color: var(--ink-soft); }
+.memo-text { white-space: pre-wrap; word-break: break-word; }
+.memo-item .memo-meta { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+.memo-time-toggle {
+  background: none;
+  border: none;
+  color: var(--ink-soft);
+  font-size: 10px;
+  cursor: pointer;
+  padding: 2px 4px;
+  opacity: 0.75;
+}
+.memo-time-toggle:hover { color: var(--ink); opacity: 1; }
+.memo-time-detail {
+  margin-top: 4px;
+  font-size: 10px;
+  color: var(--ink-soft);
+  line-height: 1.5;
+}
+.memo-actions { display: flex; gap: 10px; }
+.memo-edit,
 .memo-del { background: none; border: none; color: var(--ink-soft); cursor: pointer; font-size: 12px; }
+.memo-edit:hover { color: var(--sage-dark); }
 .memo-del:hover { color: #c15c5c; }
 .memo-empty { color: var(--ink-soft); font-size: 12.5px; text-align: center; padding: 18px 0; }
+
+.memo-item-editing { background: #fff; border-color: var(--sage); }
+.memo-edit-title,
+.memo-edit-text {
+  width: 100%;
+  font-family: inherit;
+  font-size: 13px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--cream);
+  margin-bottom: 6px;
+  box-sizing: border-box;
+}
+.memo-edit-text { resize: vertical; }
+.memo-edit-actions { display: flex; justify-content: flex-end; gap: 6px; }
+.btn-sm { padding: 6px 12px; font-size: 12px; }
 
 /* Modal */
 .modal-overlay {
