@@ -19,6 +19,7 @@
       </div>
     </div>
     <div class="topbar-actions">
+      <span id="syncBadge" class="sync-badge sync-off">💾 이 브라우저에만 저장됨</span>
       <button id="btnExport" class="btn btn-ghost" title="현재 데이터를 JSON 파일로 저장">내보내기</button>
       <label class="btn btn-ghost" title="내보낸 JSON 파일을 불러오기">
         불러오기
@@ -136,6 +137,12 @@
 
 <div id="toast" class="toast hidden"></div>
 
+<!-- Firebase는 선택 사항입니다. firebase-config.js에 값을 채우지 않으면
+     이 두 스크립트는 로드되어도 그냥 사용되지 않고, 사이트는 지금처럼
+     브라우저별 저장(localStorage) 모드로만 동작합니다. -->
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

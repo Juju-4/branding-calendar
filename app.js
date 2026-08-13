@@ -10,7 +10,7 @@
     "그리팅": "#3f8f5f",
     "기타": "#7a7a7a",
   };
-  const MAX_IMAGE_BYTES = 1_200_000; // ~1.2MB safety cap for localStorage
+  const MAX_IMAGE_BYTES = 500_000; // ~500KB safety cap (Firestore documents are limited to ~1MB)
 
   // ---------- state ----------
   let data = loadData();
@@ -20,16 +20,21 @@
   let pendingImageDataUrl = null;
   let editingMemoId = null;
   const expandedMemoIds = new Set();
+  let cloudEnabled = false;
+  let db = null;
 
   const today = new Date();
 
   function init() {
     viewYear = today.getFullYear();
     viewMonth = today.getMonth();
+    initCloudSync();
     renderCalendar();
     renderMemos();
     renderLegend();
     bindEvents();
+    updateSyncBadge();
+    if (cloudEnabled) subscribeCloud();
   }
 
   // ---------- storage ----------
@@ -43,11 +48,94 @@
     return { entries: {}, memos: [] };
   }
 
-  function saveData() {
+  function persistLocal() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
     } catch (e) {
       showToast("저장 공간이 부족합니다. 이미지 크기를 줄이거나 오래된 항목을 정리해주세요.");
+    }
+  }
+
+  // ---------- cloud sync (Firebase Firestore, optional) ----------
+  function initCloudSync() {
+    const cfg = window.FIREBASE_CONFIG;
+    const isConfigured = cfg && cfg.apiKey && cfg.apiKey !== "YOUR_API_KEY";
+    if (!isConfigured || typeof firebase === "undefined") {
+      cloudEnabled = false;
+      return;
+    }
+    try {
+      firebase.initializeApp(cfg);
+      db = firebase.firestore();
+      cloudEnabled = true;
+    } catch (e) {
+      console.warn("Firebase 초기화 실패, 이 브라우저에만 저장되는 모드로 동작합니다.", e);
+      cloudEnabled = false;
+    }
+  }
+
+  function subscribeCloud() {
+    db.collection("brandingCalendar").doc("entries").onSnapshot(
+      (doc) => {
+        data.entries = doc.exists ? doc.data().byDate || {} : {};
+        persistLocal();
+        renderCalendar();
+        if (selectedDateKey) renderEntryList();
+      },
+      (err) => {
+        console.warn("entries sync error", err);
+        showToast("실시간 동기화 연결에 문제가 있어요. 인터넷 연결을 확인해주세요.");
+      }
+    );
+
+    db.collection("brandingCalendar").doc("memos").onSnapshot(
+      (doc) => {
+        data.memos = doc.exists ? doc.data().list || [] : [];
+        persistLocal();
+        renderMemos();
+      },
+      (err) => {
+        console.warn("memos sync error", err);
+      }
+    );
+  }
+
+  function saveEntries() {
+    persistLocal();
+    if (cloudEnabled) {
+      db.collection("brandingCalendar")
+        .doc("entries")
+        .set({ byDate: data.entries })
+        .catch(() => showToast("동기화 저장에 실패했어요. 인터넷 연결을 확인해주세요."));
+    } else {
+      renderCalendar();
+      if (selectedDateKey) renderEntryList();
+    }
+  }
+
+  function saveMemos() {
+    persistLocal();
+    if (cloudEnabled) {
+      db.collection("brandingCalendar")
+        .doc("memos")
+        .set({ list: data.memos })
+        .catch(() => showToast("동기화 저장에 실패했어요. 인터넷 연결을 확인해주세요."));
+    } else {
+      renderMemos();
+    }
+  }
+
+  function updateSyncBadge() {
+    const el = document.getElementById("syncBadge");
+    if (!el) return;
+    if (cloudEnabled) {
+      el.textContent = "🔗 실시간 동기화 중";
+      el.className = "sync-badge sync-on";
+      el.title = "여러 기기에서 같은 내용을 실시간으로 보고 있어요.";
+    } else {
+      el.textContent = "💾 이 브라우저에만 저장됨";
+      el.className = "sync-badge sync-off";
+      el.title = "다른 기기와 동기화하려면 README의 Firebase 연동 안내를 참고하세요.";
     }
   }
 
@@ -242,7 +330,7 @@
         if (confirm("이 항목을 삭제할까요?")) {
           data.entries[selectedDateKey] = data.entries[selectedDateKey].filter((e) => e.id !== entry.id);
           if (data.entries[selectedDateKey].length === 0) delete data.entries[selectedDateKey];
-          saveData();
+          saveEntries();
           renderEntryList();
           renderCalendar();
         }
@@ -334,7 +422,7 @@
       data.entries[selectedDateKey].push(entry);
     }
 
-    saveData();
+    saveEntries();
     hideEntryForm();
     renderEntryList();
     renderCalendar();
@@ -345,7 +433,7 @@
     const file = e.target.files[0];
     if (!file) return;
     if (file.size > MAX_IMAGE_BYTES) {
-      alert("이미지 용량이 너무 큽니다 (1.2MB 이하 권장). 이미지 URL을 사용해주세요.");
+      alert("이미지 용량이 너무 큽니다 (500KB 이하 권장). 이미지 URL을 사용해주세요.");
       e.target.value = "";
       return;
     }
@@ -431,7 +519,7 @@
     delBtn.addEventListener("click", () => {
       data.memos = data.memos.filter((m) => m.id !== memo.id);
       expandedMemoIds.delete(memo.id);
-      saveData();
+      saveMemos();
       renderMemos();
     });
 
@@ -495,7 +583,7 @@
       memo.text = newText;
       memo.updatedAt = new Date().toISOString();
       editingMemoId = null;
-      saveData();
+      saveMemos();
       renderMemos();
     });
 
@@ -531,7 +619,7 @@
       createdAt: now,
       updatedAt: now,
     });
-    saveData();
+    saveMemos();
     titleInput.value = "";
     input.value = "";
     renderMemos();
@@ -563,7 +651,8 @@
           entries: parsed.entries || {},
           memos: parsed.memos || [],
         };
-        saveData();
+        saveEntries();
+        saveMemos();
         renderCalendar();
         renderMemos();
         showToast("데이터를 불러왔습니다.");
