@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>브랜딩 기획 캘린더</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">●</span>
+      <div class="brand-text">
+        <h1>브랜딩 기획 캘린더</h1>
+        <p class="brand-sub">채용 · 브랜딩 채널 콘텐츠 플래너</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button id="btnExport" class="btn btn-ghost" title="현재 데이터를 JSON 파일로 저장">내보내기</button>
+      <label class="btn btn-ghost" title="내보낸 JSON 파일을 불러오기">
+        불러오기
+        <input type="file" id="fileImport" accept="application/json" hidden>
+      </label>
+      <button id="btnToday" class="btn btn-primary">오늘</button>
+    </div>
+  </header>
+
+  <main class="layout">
+
+    <section class="calendar-panel">
+      <div class="calendar-nav">
+        <button id="prevMonth" class="nav-btn" aria-label="이전 달">‹</button>
+        <h2 id="monthLabel">2026년 8월</h2>
+        <button id="nextMonth" class="nav-btn" aria-label="다음 달">›</button>
+      </div>
+
+      <div class="weekday-row">
+        <span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span>
+      </div>
+
+      <div id="calendarGrid" class="calendar-grid"></div>
+
+      <div class="legend" id="legend"></div>
+    </section>
+
+    <aside class="sidebar">
+      <div class="sidebar-card">
+        <div class="sidebar-head">
+          <h3>아이디어 메모</h3>
+          <span class="sidebar-hint">소재 · 주제 · 방향성 아이디어를 자유롭게 적어두세요</span>
+        </div>
+
+        <form id="memoForm" class="memo-form">
+          <textarea id="memoInput" placeholder="새 아이디어를 입력하세요..." rows="3" required></textarea>
+          <button type="submit" class="btn btn-primary btn-block">메모 추가</button>
+        </form>
+
+        <ul id="memoList" class="memo-list"></ul>
+      </div>
+    </aside>
+
+  </main>
+</div>
+
+<!-- Day detail / entry modal -->
+<div id="dayModal" class="modal-overlay hidden">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="modalDateLabel">2026년 8월 13일</h2>
+      <button id="modalClose" class="icon-btn" aria-label="닫기">✕</button>
+    </div>
+
+    <div class="modal-body">
+      <div id="entryList" class="entry-list"></div>
+
+      <button id="btnAddEntry" class="btn btn-outline btn-block">+ 새 항목 추가</button>
+
+      <form id="entryForm" class="entry-form hidden">
+        <input type="hidden" id="entryId">
+
+        <label class="field">
+          <span class="field-label">채널</span>
+          <select id="entryChannel">
+            <option value="사람인/잡코리아" data-color="#3b6ea5">사람인 / 잡코리아</option>
+            <option value="잡플래닛" data-color="#e08a2c">잡플래닛</option>
+            <option value="링크드인" data-color="#2867b2">링크드인</option>
+            <option value="인스타그램" data-color="#c0348a">인스타그램</option>
+            <option value="그리팅" data-color="#3f8f5f">그리팅</option>
+            <option value="기타" data-color="#7a7a7a">기타</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span class="field-label">제목</span>
+          <input type="text" id="entryTitle" placeholder="예: 인스타그램 카드뉴스 업로드">
+        </label>
+
+        <label class="field">
+          <span class="field-label">내용 / 메모</span>
+          <textarea id="entryText" rows="3" placeholder="세부 내용을 적어주세요"></textarea>
+        </label>
+
+        <label class="field">
+          <span class="field-label">이미지</span>
+          <input type="file" id="entryImageFile" accept="image/*">
+          <input type="text" id="entryImageUrl" placeholder="또는 이미지 URL 붙여넣기" class="mt-xs">
+          <div id="imagePreview" class="image-preview hidden">
+            <img id="imagePreviewImg" alt="미리보기">
+            <button type="button" id="removeImage" class="icon-btn small">✕</button>
+          </div>
+        </label>
+
+        <label class="field">
+          <span class="field-label">영상 URL</span>
+          <input type="text" id="entryVideoUrl" placeholder="유튜브 등 영상 링크">
+        </label>
+
+        <label class="field">
+          <span class="field-label">참고 링크</span>
+          <input type="text" id="entryLinkUrl" placeholder="https://...">
+          <input type="text" id="entryLinkLabel" placeholder="링크 이름 (선택)" class="mt-xs">
+        </label>
+
+        <div class="entry-form-actions">
+          <button type="button" id="btnCancelEntry" class="btn btn-ghost">취소</button>
+          <button type="submit" class="btn btn-primary">저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
